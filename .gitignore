@@ -1,0 +1,16 @@
+node_modules/
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+*.apk
+*.ipa
+*.idsig
+.env*
+android/build/
+.DS_Store
+/start.png
+/mobile.png
+/subjects.png
+/result.png
+/test.png
