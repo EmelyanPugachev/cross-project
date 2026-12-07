@@ -19,7 +19,7 @@ const ctx = await context({
           fs.mkdirSync("dist", { recursive: true });
           fs.writeFileSync(
             "dist/Zachetka.html",
-            `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Зачётка · Подготовка к сессии</title><style>${file(".css")}</style></head><body><div id="root"></div><script>${file(".js").replace(/<\/script/gi, "<\\/script")}</script></body></html>`,
+            `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b5ed7"><title>Зачётка · Подготовка к сессии</title><style>${file(".css")}</style></head><body><div id="root"></div><script>${file(".js").replace(/<\/script/gi, "<\\/script")}</script></body></html>`,
           );
           console.log("Готово: dist/Zachetka.html");
         });

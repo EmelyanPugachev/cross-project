@@ -34,25 +34,68 @@ export const count = (n: number) =>
 export const correct = (q: Question, answer: string) =>
   q.options.some((o) => o.id === answer && o.is_correct);
 export const percent = (r: Result) =>
-  Math.floor((r.score * 100) / r.ids.length);
+  Math.round((r.score * 100) / r.ids.length);
 export const time = (s: number) =>
   [Math.floor(s / 60), s % 60].map((t) => String(t).padStart(2, "0")).join(":");
-export function mistakes(history: Result[], subject: string) {
-  const wrong = new Set<string>();
-  for (const r of [...history].reverse())
-    if (r.subject === subject)
-      for (const id of r.ids) {
-        if (correct(r.versions[id] || bank[id], r.answers[id]))
-          wrong.delete(id);
-        else wrong.add(id);
+export const demo = {
+  name: "Студент Обыкновенный",
+  group: "АС-23-04",
+  email: "student@example.com",
+  phone: "+7 (926) 481-73-05",
+  date: "0001-01-01",
+  subscription: false,
+};
+export type Profile = typeof demo;
+export type Store = {
+  profile?: Profile;
+  history: Result[];
+  edits: Record<string, Question>;
+  semester: number;
+  run?: Run;
+  answers: Record<string, string>;
+  plan: { subject: string; date: string; done: boolean }[];
+  docs: Record<string, { name: string; bytes: number }>;
+  read: boolean;
+  submitted?: number;
+  plus?: number;
+  last: number;
+};
+export const key = "zachetka.react.v1";
+export function load(): Store {
+  const empty: Store = {
+    history: [],
+    edits: {},
+    semester: 1,
+    answers: {},
+    plan: [],
+    docs: {},
+    read: false,
+    last: -1,
+  };
+  try {
+    const stored = JSON.parse(localStorage.getItem(key) || "null");
+    if (!stored) return empty;
+    const data: Store = { ...empty, ...stored };
+    if (!stored.answers) {
+      for (const r of [...data.history].reverse())
+        Object.assign(data.answers, r.answers);
+      if (data.profile) {
+        data.profile.phone ||= demo.phone;
+        data.profile.date ||= demo.date;
+        if (data.profile.subscription) data.plus = Date.now();
       }
-  return [...wrong];
-}
-export function shuffle(ids: string[]) {
-  const list = ids.slice();
-  for (let i = list.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [list[i], list[j]] = [list[j], list[i]];
+    }
+    return data;
+  } catch {
+    return empty;
   }
-  return list;
 }
+export function day(d = new Date()) {
+  return [
+    String(d.getFullYear()).padStart(4, "0"),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+export const dateText = (v: number | string) =>
+  (typeof v === "string" ? v : day(new Date(v))).split("-").reverse().join(".");

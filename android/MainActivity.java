@@ -74,7 +74,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override public void onBackPressed() {
-        web.evaluateJavascript("(()=>{const el=document.querySelector('.dialog .close,.back');if(!el)return false;el.click();return true})()",
+        web.evaluateJavascript("(()=>{const el=document.querySelector('.sheet .close, .toolbar > button');if(!el)return false;el.click();return true})()",
             handled -> { if (!"true".equals(handled)) moveTaskToBack(true); });
     }
 }
