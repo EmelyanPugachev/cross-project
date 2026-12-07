@@ -61,7 +61,7 @@ export type Store = {
   last: number;
 };
 export const key = "zachetka.react.v1";
-export function load(): Store {
+export function load(raw?: string | null): Store {
   const empty: Store = {
     history: [],
     edits: {},
@@ -73,7 +73,7 @@ export function load(): Store {
     last: -1,
   };
   try {
-    const stored = JSON.parse(localStorage.getItem(key) || "null");
+    const stored = JSON.parse(raw || "null");
     if (!stored) return empty;
     const data: Store = { ...empty, ...stored };
     if (!stored.answers) {

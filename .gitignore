@@ -14,3 +14,7 @@ android/build/
 /subjects.png
 /result.png
 /test.png
+mobile/.expo/
+mobile/dist/
+mobile/ios/
+mobile/android/
