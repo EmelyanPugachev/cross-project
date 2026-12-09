@@ -1,3 +1,4 @@
+import { MazeDialog, useMaze } from "./MazeDialog";
 import {
   useState,
   useEffect,
@@ -148,6 +149,11 @@ function Screens({ initial }: { initial: Store }) {
     step = Number(id),
     run = s.run,
     p = s.profile || demo;
+  const maze = useMaze(
+    !!modal ||
+      ["register", "settings", "document", "add-plan", "edit"].includes(page) ||
+      (page === "quiz" && run?.mode === modes[1]),
+  );
   const patch = (part: Partial<Store>) => set((prev) => ({ ...prev, ...part }));
   const q = (k: string) => s.edits[k] || bank[k];
   const learned = (ids = all) =>
@@ -266,7 +272,7 @@ function Screens({ initial }: { initial: Store }) {
     return () => clearTimeout(t);
   }, [message]);
   useEffect(() => {
-    if (page !== "quiz" || modal) return;
+    if (page !== "quiz" || modal || maze.visible) return;
     const t = setInterval(() => {
       if (AppState.currentState === "active")
         set((prev) =>
@@ -276,7 +282,7 @@ function Screens({ initial }: { initial: Store }) {
         );
     }, 1000);
     return () => clearInterval(t);
-  }, [page, modal]);
+  }, [page, modal, maze.visible]);
   function start(subject: string, mode: Mode) {
     const ids =
       mode === modes[2] ? errors(bySubject(subject)) : bySubject(subject);
@@ -978,6 +984,12 @@ function Screens({ initial }: { initial: Store }) {
             </View>
             <View>
               {row(
+                "Лабиринт",
+                "Управляйте шариком наклоном телефона",
+                maze.open,
+                "repeat",
+              )}
+              {row(
                 "Пакет документов",
                 Object.keys(s.docs).length + " из 9 приложений",
                 () => go("documents"),
@@ -1380,6 +1392,7 @@ function Screens({ initial }: { initial: Store }) {
       style={st.screen}
     >
       {screen()}
+      {maze.visible && <MazeDialog close={maze.close} />}
       {modal && (
         <Dialog title={modal.title} close={() => show(null)}>
           {modal.restart && run ? (

@@ -66,9 +66,9 @@ jobs:
           cp -R "$RUNNER_TEMP/products/Build/Products/Release-iphoneos/Zachetka.app" Payload/
           test -s Payload/Zachetka.app/main.jsbundle
           file Payload/Zachetka.app/Zachetka | grep arm64
-          zip -qry Zachetka-2.0-unsigned.ipa Payload
+          zip -qry Zachetka-2.1-unsigned.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: Zachetka-iOS
-          path: mobile/ios/Zachetka-2.0-unsigned.ipa
+          path: mobile/ios/Zachetka-2.1-unsigned.ipa
           if-no-files-found: error

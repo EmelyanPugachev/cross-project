@@ -9,7 +9,7 @@ const ts = mobile("typescript"),
   React = mobile("react"),
   { create, act } = mobile("react-test-renderer");
 global.IS_REACT_ACT_ENVIRONMENT = true;
-global.requestAnimationFrame = (f) => setTimeout(f, 0);
+global.requestAnimationFrame = (f) => setTimeout(() => f(Date.now()), 16);
 global.cancelAnimationFrame = clearTimeout;
 let stored = null,
   app;
@@ -22,8 +22,24 @@ const mock = {
     ),
     StyleSheet: { create: (x) => x },
     Platform: { OS: "android" },
-    AppState: { currentState: "active" },
-    Keyboard: { dismiss() {} },
+    AppState: {
+      currentState: "active",
+      addEventListener: () => ({ remove() {} }),
+    },
+    useWindowDimensions: () => ({ width: 390, height: 844 }),
+    Animated: {
+      ValueXY: class {
+        constructor(p) {
+          Object.assign(this, p);
+        }
+        setValue(p) {
+          Object.assign(this, p);
+        }
+      },
+      multiply: (v, n) => v * n,
+      View: "View",
+    },
+    Keyboard: { dismiss() {}, isVisible: () => false },
     BackHandler: { addEventListener: () => ({ remove() {} }) },
   },
   "react-native-safe-area-context": {
@@ -33,6 +49,7 @@ const mock = {
   "react-native-svg": { SvgXml: "Svg" },
   "@react-native-community/datetimepicker": "DatePicker",
   "expo-image-picker": {},
+  "expo-sensors": { DeviceMotion: { isAvailableAsync: async () => false } },
   "expo-document-picker": {
     getDocumentAsync: async () => ({
       canceled: false,
@@ -102,6 +119,8 @@ async function mount() {
     app = create(React.createElement(App));
   });
   await act(async () => new Promise((r) => setTimeout(r, 1720)));
+  await press("Заново");
+  await press("Позже");
 }
 async function fill(label, value) {
   const el = app.root
@@ -182,6 +201,8 @@ async function test(good) {
   await test(true);
   assert.equal(data().history[0].score, 3);
   await press("Профиль");
+  await press("Лабиринт");
+  await press("Позже");
   await press("Уведомления");
   await press("Прочитать все");
   assert(data().read);
