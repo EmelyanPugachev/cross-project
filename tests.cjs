@@ -146,7 +146,142 @@ async function test(good) {
     );
   }
 }
+async function testMazeLifecycle() {
+  const { MazeDialog, useMaze } = mobile("./MazeDialog.tsx");
+  const rn = mock["react-native"],
+    motion = mock["expo-sensors"].DeviceMotion;
+  const saved = {
+    now: Date.now,
+    interval: global.setInterval,
+    clear: global.clearInterval,
+    app: rn.AppState,
+    keyboard: rn.Keyboard,
+    sensor: { ...motion },
+  };
+  let tree,
+    clock = 1000,
+    tick,
+    state,
+    maze,
+    typing = false,
+    listener,
+    removed = 0;
+  function Harness({ blocked }) {
+    maze = useMaze(blocked);
+    return null;
+  }
+  const view = (blocked) => React.createElement(Harness, { blocked });
+  try {
+    rn.AppState = {
+      currentState: "active",
+      addEventListener: (_, f) => {
+        state = f;
+        return {
+          remove() {
+            state = null;
+          },
+        };
+      },
+    };
+    rn.Keyboard = { isVisible: () => typing };
+    Date.now = () => clock;
+    global.setInterval = (f) => {
+      tick = f;
+      return 123;
+    };
+    global.clearInterval = () => {
+      tick = null;
+    };
+    await act(async () => {
+      tree = create(view(false));
+    });
+    assert(maze.visible);
+    await act(async () => maze.close());
+    state("background");
+    clock += 200000;
+    state("active");
+    await act(async () => tick());
+    assert(!maze.visible, "background time should not count");
+    await act(async () => tree.update(view(true)));
+    clock += 151000;
+    await act(async () => tick());
+    assert(!maze.visible, "blocked screen should defer popup");
+    typing = true;
+    await act(async () => tree.update(view(false)));
+    await act(async () => tick());
+    assert(!maze.visible, "keyboard should defer popup");
+    typing = false;
+    await act(async () => tick());
+    assert(maze.visible);
+    await act(async () => tree.unmount());
+    assert(!tick && !state);
+    Object.assign(motion, {
+      isAvailableAsync: async () => true,
+      requestPermissionsAsync: async () => ({ granted: true }),
+      setUpdateInterval: (ms) => assert.equal(ms, 16),
+      addListener: (f) => {
+        listener = f;
+        return {
+          remove() {
+            listener = null;
+            removed++;
+          },
+        };
+      },
+    });
+    await act(async () => {
+      tree = create(React.createElement(MazeDialog, { close() {} }));
+    });
+    assert(listener);
+    listener({ rotation: { beta: 0, gamma: 0 }, orientation: 0 });
+    listener({ rotation: { beta: 0.2, gamma: 0.1 }, orientation: 0 });
+    await act(async () => state("background"));
+    assert.equal(removed, 1);
+    assert(!listener);
+    await act(async () => state("active"));
+    assert(listener);
+    await act(async () => tree.unmount());
+    assert.equal(removed, 2);
+    motion.requestPermissionsAsync = async () => ({ granted: false });
+    await act(async () => {
+      tree = create(React.createElement(MazeDialog, { close() {} }));
+    });
+    assert(!listener);
+    assert(
+      tree.root
+        .findAllByType("Text")
+        .some((n) => content(n).includes("Ведите пальцем")),
+    );
+    const board = tree.root.findByProps({
+      accessibilityLabel:
+        "Лабиринт. Проведите шарик к зелёной цели наклоном или пальцем",
+    });
+    await act(async () =>
+      board.props.onResponderGrant({
+        nativeEvent: { locationX: 100, locationY: 110 },
+      }),
+    );
+    assert.equal(tree.root.findByType("ScrollView").props.scrollEnabled, false);
+    await act(async () => board.props.onResponderRelease());
+    assert.equal(tree.root.findByType("ScrollView").props.scrollEnabled, true);
+    console.log(
+      "PASS popup schedule, app state, motion subscription, denied permission and touch control",
+    );
+  } finally {
+    if (tree) await act(async () => tree.unmount());
+    Date.now = saved.now;
+    global.setInterval = saved.interval;
+    global.clearInterval = saved.clear;
+    rn.AppState = saved.app;
+    rn.Keyboard = saved.keyboard;
+    mock["expo-sensors"].DeviceMotion = saved.sensor;
+    Object.keys(motion).forEach((k) => delete motion[k]);
+    Object.assign(motion, saved.sensor);
+  }
+}
+
 (async () => {
+  await testMazeLifecycle();
   assert.equal(Object.keys(bank).length, 1088);
   for (const q of Object.values(bank)) {
     assert.equal(q.options.length, 4);
